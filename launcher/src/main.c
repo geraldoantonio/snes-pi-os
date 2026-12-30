@@ -78,6 +78,8 @@ static int is_mountpoint(const char *path)
 
 typedef struct {
 	const char *roms_dir, *emu, *fonts_dir, *music, *shot, *shot_screen, *shot_filter;
+	/* snes9x.cfg do jogo: base no overlay e o gerado, para onde aponta o do PiSNES */
+	const char *emu_cfg_base, *emu_cfg;
 	const char *splash_msg;
 	/* modo rede: script que sobe a rede, servidor de envio e porta (80 no Pi) */
 	const char *net_cmd, *upload_cmd, *shot_net_err;
@@ -102,6 +104,8 @@ static int parse_args(config_t *c, int argc, char **argv)
 {
 	c->roms_dir = "/roms";
 	c->emu = "/usr/share/pisnes/snes9x";
+	c->emu_cfg_base = "/usr/share/snespi/snes9x.cfg";
+	c->emu_cfg = "/tmp/snes9x.cfg";
 	c->fonts_dir = "/usr/share/snespi/fonts";
 	c->music = "/usr/share/snespi/musica/menu.wav";
 	c->scanlines = -1;	/* -1: decide pelo arquivo .snespi/scanlines */
@@ -215,6 +219,23 @@ static int run_game(const config_t *c, const rom_t *r)
 	int logfd = open(logpath, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
 	if (logfd >= 0)
 		dprintf(logfd, "\n==========\nsnespi-launcher: %s \"%s\"\n\n", c->emu, r->path);
+	/*
+	 * snes9x.cfg com a numeração dos controles ligados (padcfg.c): no Pi,
+	 * /usr/share/pisnes/snes9x.cfg é um link para c->emu_cfg. Sem o arquivo
+	 * base (no computador), não faz nada.
+	 */
+	if (access(c->emu_cfg_base, R_OK) == 0) {
+		padcfg_keys_t pads[PADCFG_MAX];
+		char sec[2048];
+		int np = input_emu_pads(pads, PADCFG_MAX);
+		if (padcfg_section(sec, sizeof(sec), pads, np) < 0 ||
+		    padcfg_write(c->emu_cfg_base, c->emu_cfg, sec) < 0) {
+			if (logfd >= 0)
+				dprintf(logfd, "snespi-launcher: não gravou %s (%s)\n\n", c->emu_cfg, strerror(errno));
+		} else if (logfd >= 0) {
+			dprintf(logfd, "snespi-launcher: %s\n%s\n", c->emu_cfg, sec);
+		}
+	}
 
 	pid_t pid = fork();
 	if (pid < 0) {

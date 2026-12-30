@@ -182,6 +182,39 @@ int input_pad_count(void)
 }
 
 /*
+ * Mesma busca do SDL 1.2 do PiSNES (SDL_sysjoystick.c, com SDL_INPUT_LINUXEV):
+ * event0 a event31, em ordem, só os que ele aceita como joystick (EV_KEY e
+ * EV_ABS, eixos X e Y, e BTN_TRIGGER, BTN_A ou BTN_1). O primeiro é o
+ * jogador 1. Teclado e botão de desligar não entram (não têm eixos).
+ */
+int input_emu_pads(padcfg_keys_t *pads, int max)
+{
+	int n = 0;
+	for (int j = 0; j < 32 && n < max; j++) {
+		char path[32];
+		snprintf(path, sizeof(path), "/dev/input/event%d", j);
+		int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+		if (fd < 0)
+			continue;
+		unsigned long evbits[BITS(EV_MAX + 1)] = { 0 };
+		unsigned long keybits[BITS(KEY_MAX + 1)] = { 0 };
+		unsigned long absbits[BITS(ABS_MAX + 1)] = { 0 };
+		int ok = ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits) >= 0 &&
+			 ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(keybits)), keybits) >= 0 &&
+			 ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(absbits)), absbits) >= 0;
+		close(fd);
+		if (!ok || !TEST(EV_KEY, evbits) || !TEST(EV_ABS, evbits) ||
+		    !TEST(ABS_X, absbits) || !TEST(ABS_Y, absbits) ||
+		    !(TEST(BTN_TRIGGER, keybits) || TEST(BTN_A, keybits) || TEST(BTN_1, keybits)))
+			continue;
+		for (int k = 0; k < PADCFG_KEYS; k++)
+			pads[n][k] = TEST(k, keybits);
+		n++;
+	}
+	return n;
+}
+
+/*
  * Converte um eixo em direcional digital (input_axis.h). O analógico e o hat
  * (direcional dos controles de Xbox) guardam estados separados: uma direção
  * vale enquanto um dos dois a aponta, e o analógico parado no centro não
