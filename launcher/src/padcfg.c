@@ -28,6 +28,7 @@
 #define BTN_TR 0x137
 #define BTN_SELECT 0x13a
 #define BTN_START 0x13b
+#define BTN_MODE 0x13c
 #endif
 
 _Static_assert(PADCFG_KEYS == KEY_MAX + 1, "PADCFG_KEYS tem de ser KEY_MAX + 1");
@@ -124,9 +125,17 @@ int padcfg_section(char *buf, size_t len, const padcfg_keys_t *pads, int npads)
 	/*
 	 * Atalhos em botões que os controles não têm (o QSAVE=9 do modelo do
 	 * PiSNES era o Start dos controles estilo SNES): Select + Start sai,
-	 * Select + R grava e Select + L carrega o estado.
+	 * Select + R grava e Select + L carrega o estado. O QUIT sai do jogo
+	 * como Select + Start (grava o save), e o PiSNES só o lê no controle 1:
+	 * num de Xbox, fica no Home (BTN_MODE).
 	 */
-	OUT("QUIT=31\nACCEL=30\nQLOAD=29\nQSAVE=28\n");
+	int quit = 31;
+	if (npads > 0 && xbox[0]) {
+		int home = padcfg_sdl_button(pads[0], BTN_MODE);
+		if (home >= 0 && home < NO_BUTTON)
+			quit = home;
+	}
+	OUT("QUIT=%d\nACCEL=30\nQLOAD=29\nQSAVE=28\n", quit);
 	/* direcional nos eixos 0 e 1; o hat (Xbox) o PiSNES lê à parte */
 	OUT("JA_LR=0\nJA_UD=1\n");
 	for (int p = 0; p < PADCFG_MAX; p++) {

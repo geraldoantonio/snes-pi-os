@@ -174,6 +174,23 @@ static void test_section(void)
 	CHECK(value(sec, "Joystick", "A_2") == 1, "A_2");
 	CHECK(value(sec, "Joystick", "X_2") == 0, "X_2");
 	CHECK(value(sec, "Joystick", "QSAVE") == 28, "QSAVE fora dos botões");
+	/* Home do Xbox no controle 1 sai do jogo (o PiSNES só lê o QUIT nele) */
+	CHECK(value(sec, "Joystick", "QUIT") == 8, "QUIT no Home do controle 1: %d",
+	      value(sec, "Joystick", "QUIT"));
+	/* controle 1 estilo SNES: QUIT fora dos botões (o 8 dele é o Select) */
+	keys_generic(pads[0], 12);
+	keys_xpad(pads[1]);
+	padcfg_section(sec, sizeof(sec), pads, 2);
+	CHECK(value(sec, "Joystick", "QUIT") == 31, "QUIT com controle 1 estilo SNES: %d",
+	      value(sec, "Joystick", "QUIT"));
+	/* Xbox sem Home: QUIT fora dos botões */
+	keys_xpad(pads[0]);
+	pads[0][K_MODE] = 0;
+	padcfg_section(sec, sizeof(sec), pads, 1);
+	CHECK(value(sec, "Joystick", "QUIT") == 31, "QUIT sem Home: %d", value(sec, "Joystick", "QUIT"));
+	keys_xpad(pads[0]);
+	keys_generic(pads[1], 12);
+	padcfg_section(sec, sizeof(sec), pads, 2);
 	CHECK(value(sec, "Joystick", "JA_LR") == 0 && value(sec, "Joystick", "JA_UD") == 1, "eixos");
 	CHECK(count(sec, "[Joystick]") == 1, "um cabeçalho só");
 	/* buffer pequeno: falha em vez de cortar */
