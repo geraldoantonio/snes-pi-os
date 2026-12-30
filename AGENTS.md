@@ -22,7 +22,7 @@ Linux mínimo (Buildroot) para o **Raspberry Pi 1 Model B rev 2** que liga diret
 
 > Atualize esta seção ao fim de cada sessão. Última atualização: **2026-12-30** (controles de Xbox no launcher e no jogo, testados no Pi numa imagem local; a `v1.1.0` segue a mais recente).
 
-- **Versão publicada:** `v1.1.0` (2026-11-21), com o modo rede (Start › Receber jogos, por cabo ou adaptador Wi-Fi USB); as notas da Release ganharam a seção "Enviar jogos pela rede". A `v1.0.0` (2026-11-21) foi a primeira estável (sem `--prerelease`): imagem sem login na serial e sem `hello_pi`, hardware validado no Pi. O firmware do controle arcade tem Release separada, `arcade-v1.0.0` (2026-11-21). A `v0.2.1` (pré-lançamento, 2026-11-20) trouxe o mapeamento de controle USB estilo SNES no jogo (na `v0.2.0`, o Start desses controles gravava o estado sem parar). A `v0.2.0` (2026-11-09) trouxe a ROMS ampliada no primeiro boot, o menu do sistema (desligar, reiniciar, depuração), botão de desligar e LED no GPIO, teclado do jogo remapeado e save gravado no `SIGTERM`. Download também pelo site.
+- **Versão publicada:** `v1.1.0` (2026-11-21), com o modo rede (Start › Receber jogos, por cabo ou adaptador Wi-Fi USB); as notas da Release ganharam a seção "Enviar jogos pela rede". A `v1.0.0` (2026-11-21) foi a primeira estável (sem `--prerelease`): imagem sem login na serial e sem `hello_pi`, hardware validado no Pi. A `v0.2.1` (pré-lançamento, 2026-11-20) trouxe o mapeamento de controle USB estilo SNES no jogo (na `v0.2.0`, o Start desses controles gravava o estado sem parar). A `v0.2.0` (2026-11-09) trouxe a ROMS ampliada no primeiro boot, o menu do sistema (desligar, reiniciar, depuração), botão de desligar e LED no GPIO, teclado do jogo remapeado e save gravado no `SIGTERM`. Download também pelo site.
 - **Hardware (Pi 1 Model B rev 2, HDMI 1080p, teclado USB, fonte 5 V / 3 A, cartão de 32 GB classe 4):** boot, tela de abertura, launcher, música do menu e **os jogos rodam** (Mortal Kombat II, Aladdin, Donkey Kong Country), com overclock de 900 MHz (`arm_freq=900`, governor `performance`), 37 °C e sem throttling.
 - **Problemas resolvidos no caminho** (detalhes em `docs/pendencias.md` e em **Armadilhas**): código 134 (`realpath` com FORTIFY, patch `0005`); tela preta ao abrir jogo (SDL esperando troca de terminal com `tty1` em `KD_GRAPHICS`); lentidão do MK2 a 700 MHz.
 - **ROMS ampliada até o fim do cartão no primeiro boot** (`S01roms`): funciona no Pi.
@@ -31,7 +31,7 @@ Linux mínimo (Buildroot) para o **Raspberry Pi 1 Model B rev 2** que liga diret
 - **Sem teste no hardware:** Start › Reiniciar e LED de status no GPIO17 (esquema em `site/public/img/ligacao-gpio.svg`).
 - **Modo rede (2026-11-21, na `main` pelo PR #6, publicado na `v1.1.0`):** Start › Receber jogos sobe a rede sob demanda (cabo ou adaptador Wi-Fi USB), mostra o endereço (na raiz), o PIN e um QR code que já leva o PIN, e recebe jogos e capas pela página do `snespi-upload`. Testado só no computador (`make test`, `make run`, script no `ash` do BusyBox, defconfig validada). A imagem compila no Docker local e no CI (build da `main` em 22 min, com o teste de boot no QEMU). **No Pi (2026-11-21, imagem local `fb87cd1`): funcionou por Wi-Fi USB.** A página na raiz com campo de PIN e o QR code também funcionaram (imagem `3538f94`). Em aberto: com o adaptador Wi-Fi ligado e ainda sem uso, o hub USB da placa cai e volta em laço (o controle some, o rodapé alterna teclado/controle); depois de conectar o Wi-Fi uma vez, fica estável. Com o `snespi-rede init` no boot (`S99game`, imagem `b3d8291`), um boot funcionou do começo ao fim: o rodapé alternou nos primeiros segundos e estabilizou, depois jogo, Wi-Fi e desligar pelo menu sem falha. Os logs apontam para alimentação da USB (ligar o rádio derruba o hub); falta repetir em mais boots e testar com hub alimentado. Ver `docs/pendencias.md`. O cabo ainda não foi testado.
 - **Controles de Xbox (`xpad`, 2026-12-30):** testados no Pi com dois Picos com o GP2040-CE em modo XInput, numa imagem local: direcional pelo hat, X que favorita, `snes9x.cfg` do jogo gerado pela numeração de cada controle (`launcher/src/padcfg.c`) e Home que sai do jogo nos dois controles (patch `0008` do PiSNES). Sem teste com controle de Xbox de verdade nem com o de PlayStation (ver "Mapeamento" em `docs/launcher.md`).
-- **Controle arcade (Raspberry Pi Pico):** firmware em `firmware/arcade/`, versão 1.0.0 (2026-11-20, Release `arcade-v1.0.0`, separada da imagem), imita o controle USB estilo SNES, dois jogadores num Pico. **Funciona no Pi:** navega no launcher, cada botão dos dois jogadores acende no lugar certo no "Teste - Controles" e Select + Start sai do jogo (testes com fio ao GND). Falta montar com chaves de verdade (ver `docs/controle-arcade.md`; esquema em `site/public/img/ligacao-pico.svg`; seção "Arcade" no site).
+- **Controle arcade (Raspberry Pi Pico):** um Pico por jogador com o GP2040-CE em modo XInput, que o snes-pi-os trata como controle de Xbox (item acima; ver `docs/controle-arcade.md`). O firmware próprio (`firmware/arcade/`, que imitava o controle estilo SNES, dois jogadores num Pico) saiu em 2026-12-30; a Release `arcade-v1.0.0` continua no GitHub.
 - **Em aberto:** atraso intermitente do teclado no Aladdin (uma vez); `recentes.txt` perdido ao desligar na tomada logo depois de abrir um jogo; jogos com chips especiais sem teste; a lentidão crescente de antes não se repetiu, mas a causa não foi achada. Ferramentas de depuração: `diagnostico.txt` e `emulador.log` na partição ROMS; o monitor do emulador vem desligado (Start › Depuração ou o arquivo `.snespi/depurar`).
 - **Build local:** Docker com o volume `snespi-work` (ver **Comandos úteis** e a armadilha sobre build incremental); recompila só o launcher em ~1 min. O `output` do volume parou em 2026-11-21, antes do modo rede, e está incompleto (sem a pasta de build do kernel). Em 2026-12-30, a imagem local foi compilada do zero em `/work/output-joy` (mesmos `dl` e `ccache`, `BR2_JLEVEL=4` por causa dos 4 GB do Docker), em 26 min: use essa pasta nos próximos builds incrementais.
 
@@ -55,7 +55,7 @@ Releases são **públicas** e viram o download da página do projeto. Só crie u
 
 **Como funciona:** push de uma tag `v*` → o job `image` do `build.yml` compila a imagem e cria a Release com `snes-pi-os-<tag>.img.xz`, `snes-pi-os-<tag>.img.xz.sha256` e as notas de `.github/release-notes.md`. Push na `main` e "Run workflow" manual **não** criam Release (só geram um artefato temporário de 14 dias). O job `image` também roda em push na `main` que mude a imagem (`external/`, `launcher/`, scripts do build): é ele que grava o cache que as tags leem, porque o GitHub só compartilha cache entre refs a partir da `main` (o cache salvo por uma tag só serve para ela; até a `v1.0.0`, toda tag compilava do zero, ~1 h 30). O GitHub apaga caches sem uso há 7 dias: se a `main` ficou mais de uma semana sem build da imagem, rode `gh workflow run build.yml --ref main` e espere terminar antes de criar a tag.
 
-**Firmware do controle arcade:** tem Release própria, separada da imagem, para uma mudança só no firmware não gerar versão nova do sistema (e vice-versa). Push de uma tag `arcade-v<versão>` → o job `firmware` confere se a tag bate com `firmware/arcade/VERSION` e cria a Release "Controle arcade v<versão>" com `snespi-arcade-1p-v<versão>.uf2`, `snespi-arcade-2p-v<versão>.uf2`, o `.sha256` e as notas de `.github/release-notes-arcade.md`. Ela sai com `--latest=false`, para a imagem continuar sendo a versão "mais recente" (o `releases/latest`). Para lançar: suba o `VERSION` e a tabela em `docs/controle-arcade.md`, faça o merge na `main`, crie a tag `arcade-v<versão>` e atualize o link do firmware no site (`site/public/index.html`, seção `#arcade`). Vale a mesma regra: só com o dono pedindo.
+**Firmware do controle arcade:** a Release `arcade-v1.0.0` é do firmware próprio do controle arcade, que saiu do repositório em 2026-12-30. Não crie tags `arcade-v*`: o CI não as trata mais.
 
 **Passo a passo:**
 
@@ -91,7 +91,7 @@ gh release delete v0.2.0 --cleanup-tag
 | Secrets | `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers", conta + zona `geraldojunior.dev`) e `CLOUDFLARE_ACCOUNT_ID`. Quem cria e troca o token é o dono. |
 | Página | Worker `snespi-site` (só arquivos estáticos), domínio `snespi.geraldojunior.dev`. Publicada pelo `site.yml` a cada push que mude `site/`. Validar sem publicar: `cd site && npx wrangler@4.158.0 deploy --dry-run`. |
 | Design | Canvas "Launcher snes-pi-os" no claude.ai (privado do dono): telas do launcher, modo rede e página de upload. As fontes do canvas ainda usam Pixelify nos títulos; o launcher real usa IBM Plex Mono. |
-| Artefatos do CI | `snespi-arcade-<sha>` (firmware do controle arcade, em push ou PR que mude o firmware), `snespi-sdcard-<sha>` (imagem) `qemu-boot-<sha>` (`tela.png` + `serial.log`) e `build-time-<sha>` (`build-time.log` do Buildroot: duração de cada etapa de cada pacote, para ver onde o build gasta tempo), 14 dias. |
+| Artefatos do CI | `snespi-sdcard-<sha>` (imagem) `qemu-boot-<sha>` (`tela.png` + `serial.log`) e `build-time-<sha>` (`build-time.log` do Buildroot: duração de cada etapa de cada pacote, para ver onde o build gasta tempo), 14 dias. |
 
 ## Regras de trabalho
 
@@ -114,12 +114,10 @@ gh release delete v0.2.0 --cleanup-tag
 | `external/package/snespi-homebrew/` | Baixa exemplos do OpenSNES (MIT) para a partição ROMS |
 | `external/board/snespi/` | `config.txt`, `cmdline.txt`, `genimage.cfg.in`, `post-build.sh`, `post-image.sh`, `overlay/` (`fstab`, `S00splash`, `S01roms`, `S99game`, `snespi-frontend`, `snespi-rede` para a rede do modo "Receber jogos", `usr/share/snespi/snes9x.cfg`, base do `snes9x.cfg` do jogo, com o teclado) |
 | `launcher/` | Launcher em C: `src/` (gfx, font, rom, cover, prefs, ui, net, main, plataformas), `upload/` (servidor `snespi-upload` do modo rede e sua página), `fonts/`, `third_party/` (`stb_*`, `qrcodegen`), `tests/` |
-| `firmware/arcade/` | Firmware do controle arcade para o Raspberry Pi Pico (pico-sdk 2.3.1 + TinyUSB): `src/pad.c` (filtro e relatório, testado no computador), `src/pins.h` (pinos), `src/usb_descriptors.c` |
-| `scripts/` | `build.sh`, `ci-container.sh` (Debian 12), `qemu-smoke.sh` + `qemu_screendump.py`, `build-firmware.sh` + `firmware-container.sh` (controle arcade) |
+| `scripts/` | `build.sh`, `ci-container.sh` (Debian 12), `qemu-smoke.sh` + `qemu_screendump.py` |
 | `site/` | Página pública estática (`public/`) e `wrangler.jsonc` (Cloudflare Workers, domínio `snespi.geraldojunior.dev`) |
-| `.github/workflows/` | `build.yml` (check, firmware do controle arcade e sua Release em tags `arcade-v*`, imagem, Release em tags `v*`, QEMU) e `site.yml` (deploy do site) |
+| `.github/workflows/` | `build.yml` (check, imagem, Release em tags `v*`, QEMU) e `site.yml` (deploy do site) |
 | `.github/release-notes.md` | Texto das Releases (instruções de instalação) |
-| `.github/release-notes-arcade.md` | Texto das Releases do firmware do controle arcade (tags `arcade-v*`) |
 | `CLAUDE.md` | Só importa este arquivo, para o Claude Code carregá-lo sozinho |
 
 ## Comandos úteis
@@ -131,11 +129,6 @@ make run            # janela SDL2, ROMs de teste, emulador falso (tests/fake-emu
 make test           # cabeçalhos das ROMs, música, servidor de envio (ASan) e modo rede sem tela
 make shots          # capturas das telas em build/shots/ (confira o visual por elas)
 make clean
-
-# Controle arcade (Pico)
-make -C firmware/arcade test   # lógica, no computador
-make -C firmware/arcade uf2    # compila no Docker (volume snespi-pico); saída em firmware/arcade/build/
-make -C firmware/arcade linux-test   # QEMU no Docker: como o Linux enxerga o controle (uhid)
 
 # Validar a defconfig sem compilar (precisa de uma árvore do Buildroot 2025.02.19)
 make -C <buildroot> BR2_EXTERNAL=$PWD/external O=/tmp/out snespi_defconfig
@@ -179,7 +172,7 @@ O job `check` do CI roda o `utils/check-package` do Buildroot em `external/` e v
   - A página (`launcher/upload/pagina.html`) vira string em C por `sed`, linha a linha: não use aspas duplas nela (atributos e JavaScript com aspas simples).
   - A página fica na raiz e pede o PIN; o PIN vai na query (`/pin?pin=N` confere, `/enviar?pin=N` envia, `/?pin=N` é o QR code). Só as tentativas com PIN errado contam para o bloqueio, não a abertura da página.
   - No Pi a porta é a 80 (o launcher roda como root); no `make run`, 8080.
-- **Controle arcade (Pico):** o relatório HID tem de continuar igual ao do controle genérico estilo SNES (coleção *Joystick*, botões X = 0, A = 1, B = 2, Y = 3, L = 4, R = 5, Select = 8, Start = 9, eixos X/Y com centro em 0x7f). Se mudar, o launcher e o `snes9x.cfg` deixam de servir para os dois. O PiSNES só abre os dois primeiros joysticks. A versão do firmware é própria (`firmware/arcade/VERSION`, vai para o `bcdDevice` do USB e para o nome do `.uf2`) e tem tag e Release próprias (`arcade-v*`, ver **Releases**): ao mudar o firmware, suba a versão e a tabela em `docs/controle-arcade.md`.
+- **Joysticks no jogo:** o PiSNES só abre os dois primeiros joysticks, na ordem do SDL 1.2 (`event0` a `event31`). Controle arcade: um Pico por jogador com o GP2040-CE em modo XInput (`docs/controle-arcade.md`).
 - **QEMU** (`raspi1ap`) não emula a GPU VideoCore: o PiSNES não abre lá. O teste de boot cobre kernel, init, montagens e o launcher no framebuffer.
   - O QEMU 8.2 também não emula todo o bloco de energia/watchdog (`/soc/watchdog@7e100000`): o kernel cai em `bcm2835_power_probe` ("external abort"). O `qemu-smoke.sh` desliga esse nó numa **cópia** do device tree só para o teste. Falha no QEMU não significa falha no Pi: leia o `serial.log` do artefato `qemu-boot-*` antes de mexer na imagem.
 - **`gh secret set` via `!` no Claude Code** não é interativo e grava valor vazio; use `pbpaste | gh secret set NOME` ou a interface do GitHub.
