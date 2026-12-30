@@ -107,6 +107,9 @@ int input_pad_count(void)
 	return n;
 }
 
+/* no computador, o emulador é o falso (tests/fake-emu.sh): sem snes9x.cfg */
+int input_emu_pads(padcfg_keys_t *out, int max) { (void)out; (void)max; return 0; }
+
 static int map_key(SDL_Keycode k)
 {
 	switch (k) {

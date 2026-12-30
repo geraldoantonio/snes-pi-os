@@ -30,6 +30,7 @@ void video_detach(void) { video_close(); }
 int input_open(void) { return 0; }
 void input_close(void) {}
 int input_pad_count(void) { return 1; }
+int input_emu_pads(padcfg_keys_t *pads, int max) { (void)pads; (void)max; return 0; }
 
 void power_watch_open(void) {}
 int power_watch_pressed(void) { return 0; }

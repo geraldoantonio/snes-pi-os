@@ -3,6 +3,7 @@
 #define PLATFORM_H
 
 #include "gfx.h"
+#include "padcfg.h"
 
 /* ---- vídeo ---- */
 
@@ -42,6 +43,13 @@ void input_close(void);
 int input_poll(in_event_t *ev, int timeout_ms);
 /* Número de controles (não teclados) conectados */
 int input_pad_count(void);
+
+/*
+ * Controles que o emulador vai abrir, na ordem em que o SDL 1.2 do PiSNES os
+ * numera (jogador 1, jogador 2): preenche os botões de cada um em pads e
+ * devolve quantos (até max). Fora do Pi, devolve 0.
+ */
+int input_emu_pads(padcfg_keys_t *pads, int max);
 
 /*
  * Botão de desligar enquanto o emulador roda (a entrada normal fica

@@ -5,9 +5,11 @@
  * XInput): botão de baixo (A do Xbox) confirma, o da direita (B) volta e o
  * da esquerda (X) favorita, para os rótulos da tela baterem com o Xbox.
  * Controles genéricos estilo SNES (só BTN_TRIGGER..) seguem o layout do
- * SNES: botão da direita (A) confirma. O PiSNES tem mapeamento próprio.
+ * SNES: botão da direita (A) confirma. No jogo, o snes9x.cfg é gerado pela
+ * numeração de cada controle (padcfg.c).
  */
 #include "platform.h"
+#include "input_axis.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -29,7 +31,7 @@ typedef struct {
 	int is_pad;
 	char path[32];
 	struct { int min, max; } abs[ABS_HAT0Y + 1];
-	int dir[2][2];	/* [eixo X/Y][-1 / +1] pressionado */
+	int dir[2][2][2];	/* [analógico / hat][eixo X/Y][-1 / +1] pressionado */
 } dev_t_;
 
 static dev_t_ devs[MAX_DEV];
@@ -71,11 +73,17 @@ static int map_key(int code)
 	case KEY_PAGEDOWN: case KEY_Z: return IN_R;
 	case KEY_SPACE: return IN_START;
 	case KEY_TAB: return IN_SELECT;
-	/* controles pela convenção do kernel */
+	/*
+	 * Controles pela convenção do kernel. X e Y pelos nomes que o xpad dá
+	 * (Xbox): o botão X chega como BTN_X, que no kernel é o mesmo código
+	 * de BTN_NORTH, e o Y como BTN_Y (BTN_WEST). Nos drivers de
+	 * PlayStation, o quadrado é BTN_WEST e o triângulo BTN_NORTH: lá o
+	 * triângulo favorita (verificar).
+	 */
 	case BTN_SOUTH: return IN_A;
 	case BTN_EAST: return IN_B;
-	case BTN_WEST: return IN_X;
-	case BTN_NORTH: return IN_Y;
+	case BTN_X: return IN_X;
+	case BTN_Y: return IN_Y;
 	case BTN_TL: return IN_L;
 	case BTN_TR: return IN_R;
 	case BTN_START: return IN_START;
@@ -180,24 +188,60 @@ int input_pad_count(void)
 	return n;
 }
 
-/* Converte um eixo em direcional digital, com zona morta de 1/4 */
+/*
+ * Mesma busca do SDL 1.2 do PiSNES (SDL_sysjoystick.c, com SDL_INPUT_LINUXEV):
+ * event0 a event31, em ordem, só os que ele aceita como joystick (EV_KEY e
+ * EV_ABS, eixos X e Y, e BTN_TRIGGER, BTN_A ou BTN_1). O primeiro é o
+ * jogador 1. Teclado e botão de desligar não entram (não têm eixos).
+ */
+int input_emu_pads(padcfg_keys_t *pads, int max)
+{
+	int n = 0;
+	for (int j = 0; j < 32 && n < max; j++) {
+		char path[32];
+		snprintf(path, sizeof(path), "/dev/input/event%d", j);
+		int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+		if (fd < 0)
+			continue;
+		unsigned long evbits[BITS(EV_MAX + 1)] = { 0 };
+		unsigned long keybits[BITS(KEY_MAX + 1)] = { 0 };
+		unsigned long absbits[BITS(ABS_MAX + 1)] = { 0 };
+		int ok = ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits) >= 0 &&
+			 ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(keybits)), keybits) >= 0 &&
+			 ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(absbits)), absbits) >= 0;
+		close(fd);
+		if (!ok || !TEST(EV_KEY, evbits) || !TEST(EV_ABS, evbits) ||
+		    !TEST(ABS_X, absbits) || !TEST(ABS_Y, absbits) ||
+		    !(TEST(BTN_TRIGGER, keybits) || TEST(BTN_A, keybits) || TEST(BTN_1, keybits)))
+			continue;
+		for (int k = 0; k < PADCFG_KEYS; k++)
+			pads[n][k] = TEST(k, keybits);
+		n++;
+	}
+	return n;
+}
+
+/*
+ * Converte um eixo em direcional digital (input_axis.h). O analógico e o hat
+ * (direcional dos controles de Xbox) guardam estados separados: uma direção
+ * vale enquanto um dos dois a aponta, e o analógico parado no centro não
+ * solta a direção que o hat segura.
+ */
 static void axis(dev_t_ *dv, int code, int value)
 {
+	int hat = code == ABS_HAT0X || code == ABS_HAT0Y;
 	int which = (code == ABS_X || code == ABS_HAT0X) ? 0 : 1;
 	int min = dv->abs[code].min, max = dv->abs[code].max;
 	if (max <= min)
 		return;
-	int range = max - min;
-	int pos = value - min;
-	int neg = pos < range / 4, plus = pos > range - range / 4;
-	int btn_neg = which ? IN_UP : IN_LEFT, btn_pos = which ? IN_DOWN : IN_RIGHT;
-	if (neg != dv->dir[which][0]) {
-		dv->dir[which][0] = neg;
-		push(btn_neg, neg);
-	}
-	if (plus != dv->dir[which][1]) {
-		dv->dir[which][1] = plus;
-		push(btn_pos, plus);
+	int d = axis_dir(min, max, value);
+	int btn[2] = { which ? IN_UP : IN_LEFT, which ? IN_DOWN : IN_RIGHT };
+	for (int s = 0; s < 2; s++) {	/* s = 0: -1, s = 1: +1 */
+		int before = dv->dir[0][which][s] || dv->dir[1][which][s];
+		dv->dir[hat][which][s] = s ? d > 0 : d < 0;
+		int after = dv->dir[0][which][s] || dv->dir[1][which][s];
+		if (after != before)
+			push(btn[s], after);
 	}
 }
 
