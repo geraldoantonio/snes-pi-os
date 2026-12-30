@@ -45,7 +45,7 @@ O `rpi-userland` foi **removido do Buildroot em 2026.02** (não compila com CMak
 ## Comportamento do `snes9x` que afeta o sistema
 
 - Faz `realpath(argv[0])` e `chdir` para a pasta do binário. O launcher deve executá-lo por **caminho absoluto**, nunca pelo `PATH`.
-- Lê `snes9x.cfg` da pasta do binário. Sem o arquivo, usa os padrões (mapeamento de controle de Xbox 360); o do overlay é para controle estilo SNES.
+- Lê `snes9x.cfg` da pasta do binário. Sem o arquivo, usa os padrões (mapeamento de controle de Xbox 360). Na imagem, `/usr/share/pisnes/snes9x.cfg` é um link para `/tmp/snes9x.cfg`, que o launcher grava antes de cada jogo com a numeração dos controles ligados (ver "Mapeamento" em [launcher.md](launcher.md)).
 - ROMs passadas por caminho absoluto são carregadas diretamente.
 - Sai com **Select+Start** no controle 1 (fixo no código) ou Esc no teclado, gravando a SRAM antes de sair. Também grava a SRAM automaticamente (`AutoSaveDelay=30`).
 
@@ -65,7 +65,7 @@ O PiSNES guarda SRAM (`.srm`) e snapshots em `$SNES9X_SNAPSHOT_DIR` ou, se não 
 
 `HOME` é **obrigatório**: sem ele e sem `SNES9X_SNAPSHOT_DIR`, o código faz `strcpy` de um ponteiro nulo e o emulador cai.
 
-O `snes9x.cfg` fica na raiz (somente leitura) ao lado do binário. Para poder editá-lo pelo PC, ele pode virar um link simbólico para `/roms/snes9x.cfg` **(verificar)**.
+A base do `snes9x.cfg` fica na raiz (somente leitura), em `/usr/share/snespi/snes9x.cfg`, e o arquivo que o PiSNES lê é gerado em `/tmp` a cada jogo. Para poder editar a base pelo PC, o launcher poderia procurá-la primeiro em `/roms/.snespi/` (não feito).
 
 ## Desligamento
 

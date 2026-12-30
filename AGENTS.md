@@ -20,7 +20,7 @@ Linux mínimo (Buildroot) para o **Raspberry Pi 1 Model B rev 2** que liga diret
 
 ## Estado atual
 
-> Atualize esta seção ao fim de cada sessão. Última atualização: **2026-11-21** (depois da `v1.1.0`).
+> Atualize esta seção ao fim de cada sessão. Última atualização: **2026-12-30** (controles de Xbox no launcher e no jogo, testados no Pi numa imagem local; a `v1.1.0` segue a mais recente).
 
 - **Versão publicada:** `v1.1.0` (2026-11-21), com o modo rede (Start › Receber jogos, por cabo ou adaptador Wi-Fi USB); as notas da Release ganharam a seção "Enviar jogos pela rede". A `v1.0.0` (2026-11-21) foi a primeira estável (sem `--prerelease`): imagem sem login na serial e sem `hello_pi`, hardware validado no Pi. O firmware do controle arcade tem Release separada, `arcade-v1.0.0` (2026-11-21). A `v0.2.1` (pré-lançamento, 2026-11-20) trouxe o mapeamento de controle USB estilo SNES no jogo (na `v0.2.0`, o Start desses controles gravava o estado sem parar). A `v0.2.0` (2026-11-09) trouxe a ROMS ampliada no primeiro boot, o menu do sistema (desligar, reiniciar, depuração), botão de desligar e LED no GPIO, teclado do jogo remapeado e save gravado no `SIGTERM`. Download também pelo site.
 - **Hardware (Pi 1 Model B rev 2, HDMI 1080p, teclado USB, fonte 5 V / 3 A, cartão de 32 GB classe 4):** boot, tela de abertura, launcher, música do menu e **os jogos rodam** (Mortal Kombat II, Aladdin, Donkey Kong Country), com overclock de 900 MHz (`arm_freq=900`, governor `performance`), 37 °C e sem throttling.
@@ -30,9 +30,10 @@ Linux mínimo (Buildroot) para o **Raspberry Pi 1 Model B rev 2** que liga diret
 - **Botão de desligar no GPIO3:** desliga e religa o Pi (2026-11-20); falta apertar no meio do jogo.
 - **Sem teste no hardware:** Start › Reiniciar e LED de status no GPIO17 (esquema em `site/public/img/ligacao-gpio.svg`).
 - **Modo rede (2026-11-21, na `main` pelo PR #6, publicado na `v1.1.0`):** Start › Receber jogos sobe a rede sob demanda (cabo ou adaptador Wi-Fi USB), mostra o endereço (na raiz), o PIN e um QR code que já leva o PIN, e recebe jogos e capas pela página do `snespi-upload`. Testado só no computador (`make test`, `make run`, script no `ash` do BusyBox, defconfig validada). A imagem compila no Docker local e no CI (build da `main` em 22 min, com o teste de boot no QEMU). **No Pi (2026-11-21, imagem local `fb87cd1`): funcionou por Wi-Fi USB.** A página na raiz com campo de PIN e o QR code também funcionaram (imagem `3538f94`). Em aberto: com o adaptador Wi-Fi ligado e ainda sem uso, o hub USB da placa cai e volta em laço (o controle some, o rodapé alterna teclado/controle); depois de conectar o Wi-Fi uma vez, fica estável. Com o `snespi-rede init` no boot (`S99game`, imagem `b3d8291`), um boot funcionou do começo ao fim: o rodapé alternou nos primeiros segundos e estabilizou, depois jogo, Wi-Fi e desligar pelo menu sem falha. Os logs apontam para alimentação da USB (ligar o rádio derruba o hub); falta repetir em mais boots e testar com hub alimentado. Ver `docs/pendencias.md`. O cabo ainda não foi testado.
+- **Controles de Xbox (`xpad`, 2026-12-30):** testados no Pi com dois Picos com o GP2040-CE em modo XInput, numa imagem local: direcional pelo hat, X que favorita, `snes9x.cfg` do jogo gerado pela numeração de cada controle (`launcher/src/padcfg.c`) e Home que sai do jogo nos dois controles (patch `0008` do PiSNES). Sem teste com controle de Xbox de verdade nem com o de PlayStation (ver "Mapeamento" em `docs/launcher.md`).
 - **Controle arcade (Raspberry Pi Pico):** firmware em `firmware/arcade/`, versão 1.0.0 (2026-11-20, Release `arcade-v1.0.0`, separada da imagem), imita o controle USB estilo SNES, dois jogadores num Pico. **Funciona no Pi:** navega no launcher, cada botão dos dois jogadores acende no lugar certo no "Teste - Controles" e Select + Start sai do jogo (testes com fio ao GND). Falta montar com chaves de verdade (ver `docs/controle-arcade.md`; esquema em `site/public/img/ligacao-pico.svg`; seção "Arcade" no site).
 - **Em aberto:** atraso intermitente do teclado no Aladdin (uma vez); `recentes.txt` perdido ao desligar na tomada logo depois de abrir um jogo; jogos com chips especiais sem teste; a lentidão crescente de antes não se repetiu, mas a causa não foi achada. Ferramentas de depuração: `diagnostico.txt` e `emulador.log` na partição ROMS; o monitor do emulador vem desligado (Start › Depuração ou o arquivo `.snespi/depurar`).
-- **Build local:** Docker com o volume `snespi-work` (ver **Comandos úteis** e a armadilha sobre build incremental); recompila só o launcher em ~1 min.
+- **Build local:** Docker com o volume `snespi-work` (ver **Comandos úteis** e a armadilha sobre build incremental); recompila só o launcher em ~1 min. O `output` do volume parou em 2026-11-21, antes do modo rede, e está incompleto (sem a pasta de build do kernel). Em 2026-12-30, a imagem local foi compilada do zero em `/work/output-joy` (mesmos `dl` e `ccache`, `BR2_JLEVEL=4` por causa dos 4 GB do Docker), em 26 min: use essa pasta nos próximos builds incrementais.
 
 ## Próximos passos (em ordem)
 
@@ -108,10 +109,10 @@ gh release delete v0.2.0 --cleanup-tag
 | Caminho | O que é |
 |---|---|
 | `external/` | Árvore BR2_EXTERNAL (`SNESPI`): `configs/snespi_defconfig`, `package/*`, `board/snespi/` |
-| `external/package/pisnes/` | PiSNES do fork `RetroPie/pisnes` (`a5b427f`) + patches `0001` a `0007` (cross-compile, correções, logs de diagnóstico, save no `SIGTERM`) |
+| `external/package/pisnes/` | PiSNES do fork `RetroPie/pisnes` (`a5b427f`) + patches `0001` a `0008` (cross-compile, correções, logs de diagnóstico, save no `SIGTERM`, botão de sair no controle 2) |
 | `external/package/snes-launcher/` | Compila `launcher/` (site method `local`, sempre com `make -B`) |
 | `external/package/snespi-homebrew/` | Baixa exemplos do OpenSNES (MIT) para a partição ROMS |
-| `external/board/snespi/` | `config.txt`, `cmdline.txt`, `genimage.cfg.in`, `post-build.sh`, `post-image.sh`, `overlay/` (`fstab`, `S00splash`, `S01roms`, `S99game`, `snespi-frontend`, `snespi-rede` para a rede do modo "Receber jogos", `snes9x.cfg` com o teclado do jogo) |
+| `external/board/snespi/` | `config.txt`, `cmdline.txt`, `genimage.cfg.in`, `post-build.sh`, `post-image.sh`, `overlay/` (`fstab`, `S00splash`, `S01roms`, `S99game`, `snespi-frontend`, `snespi-rede` para a rede do modo "Receber jogos", `usr/share/snespi/snes9x.cfg`, base do `snes9x.cfg` do jogo, com o teclado) |
 | `launcher/` | Launcher em C: `src/` (gfx, font, rom, cover, prefs, ui, net, main, plataformas), `upload/` (servidor `snespi-upload` do modo rede e sua página), `fonts/`, `third_party/` (`stb_*`, `qrcodegen`), `tests/` |
 | `firmware/arcade/` | Firmware do controle arcade para o Raspberry Pi Pico (pico-sdk 2.3.1 + TinyUSB): `src/pad.c` (filtro e relatório, testado no computador), `src/pins.h` (pinos), `src/usb_descriptors.c` |
 | `scripts/` | `build.sh`, `ci-container.sh` (Debian 12), `qemu-smoke.sh` + `qemu_screendump.py`, `build-firmware.sh` + `firmware-container.sh` (controle arcade) |
@@ -156,6 +157,7 @@ O job `check` do CI roda o `utils/check-package` do Buildroot em `external/` e v
 - **Não ative `dtoverlay=vc4-kms-v3d`**: desliga a pilha gráfica legada que o PiSNES usa.
 - **PiSNES:**
   - Usa `realpath(argv[0])` e `chdir` para a própria pasta e lê `snes9x.cfg` de lá: execute sempre por **caminho absoluto** (`/usr/share/pisnes/snes9x`).
+  - O `snes9x.cfg` que ele lê é gerado pelo launcher em `/tmp` antes de cada jogo (`launcher/src/padcfg.c`; `/usr/share/pisnes/snes9x.cfg` é um link, criado no `post-build.sh`). Para mudar teclado, vídeo ou som, edite a base `overlay/usr/share/snespi/snes9x.cfg`; a seção `[Joystick]` dela é trocada, e o `make test` confere que ela bate com o que o `padcfg.c` gera sem controle. Os botões do joystick são os números que o SDL 1.2 dá, e eles mudam com o driver (estilo SNES: Start 9; Xbox/`xpad`: Start 7).
   - Cai se `HOME` não estiver definido; o frontend usa `HOME=/roms` (saves em `/roms/.snes96_snapshots/`).
   - Super FX, SA-1, C4, SDD-1, SPC7110 e S-RTC não são compilados (`_ZAURUS`). DSP-1 funciona.
   - Sair do jogo: Select + Start no controle 1 (fixo), ou Esc.
