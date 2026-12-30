@@ -174,20 +174,30 @@ static void test_section(void)
 	CHECK(value(sec, "Joystick", "A_2") == 1, "A_2");
 	CHECK(value(sec, "Joystick", "X_2") == 0, "X_2");
 	CHECK(value(sec, "Joystick", "QSAVE") == 28, "QSAVE fora dos botões");
-	/* Home do Xbox no controle 1 sai do jogo (o PiSNES só lê o QUIT nele) */
+	/* Home do Xbox sai do jogo: QUIT no controle 1, QUIT_2 no 2 */
 	CHECK(value(sec, "Joystick", "QUIT") == 8, "QUIT no Home do controle 1: %d",
 	      value(sec, "Joystick", "QUIT"));
-	/* controle 1 estilo SNES: QUIT fora dos botões (o 8 dele é o Select) */
+	CHECK(value(sec, "Joystick", "QUIT_2") == 31, "QUIT_2 com controle 2 estilo SNES: %d",
+	      value(sec, "Joystick", "QUIT_2"));
+	/* controle estilo SNES: fora dos botões (o 8 dele é o Select) */
 	keys_generic(pads[0], 12);
 	keys_xpad(pads[1]);
 	padcfg_section(sec, sizeof(sec), pads, 2);
 	CHECK(value(sec, "Joystick", "QUIT") == 31, "QUIT com controle 1 estilo SNES: %d",
 	      value(sec, "Joystick", "QUIT"));
-	/* Xbox sem Home: QUIT fora dos botões */
+	CHECK(value(sec, "Joystick", "QUIT_2") == 8, "QUIT_2 no Home do controle 2: %d",
+	      value(sec, "Joystick", "QUIT_2"));
+	/* os dois Picos do painel */
 	keys_xpad(pads[0]);
+	padcfg_section(sec, sizeof(sec), pads, 2);
+	CHECK(value(sec, "Joystick", "QUIT") == 8 && value(sec, "Joystick", "QUIT_2") == 8,
+	      "dois Picos: QUIT %d, QUIT_2 %d", value(sec, "Joystick", "QUIT"), value(sec, "Joystick", "QUIT_2"));
+	/* Xbox sem Home, ou controle 2 ausente: fora dos botões */
 	pads[0][K_MODE] = 0;
 	padcfg_section(sec, sizeof(sec), pads, 1);
 	CHECK(value(sec, "Joystick", "QUIT") == 31, "QUIT sem Home: %d", value(sec, "Joystick", "QUIT"));
+	CHECK(value(sec, "Joystick", "QUIT_2") == 31, "QUIT_2 sem controle 2: %d",
+	      value(sec, "Joystick", "QUIT_2"));
 	keys_xpad(pads[0]);
 	keys_generic(pads[1], 12);
 	padcfg_section(sec, sizeof(sec), pads, 2);
@@ -240,7 +250,7 @@ static void test_write(const char *base, const char *dir)
 	static const char *keys[] = { "A_1", "B_1", "X_1", "Y_1", "L_1", "R_1", "START_1", "SELECT_1",
 				      "A_2", "B_2", "X_2", "Y_2", "L_2", "R_2", "START_2", "SELECT_2",
 				      "LEFT_1", "RIGHT_1", "UP_1", "DOWN_1", "LEFT_2", "RIGHT_2", "UP_2", "DOWN_2",
-				      "QUIT", "ACCEL", "QLOAD", "QSAVE", "JA_LR", "JA_UD" };
+				      "QUIT", "QUIT_2", "ACCEL", "QLOAD", "QSAVE", "JA_LR", "JA_UD" };
 	for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
 		CHECK(value(copy, "Joystick", keys[i]) == value(sec, "Joystick", keys[i]),
 		      "base e gerado diferem em %s: %d e %d", keys[i],

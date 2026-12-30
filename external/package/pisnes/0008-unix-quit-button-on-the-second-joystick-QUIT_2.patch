@@ -1,0 +1,51 @@
+From 794f0715e9f44613b3dd28fb055bac719a632c6e Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Geraldo=20J=C3=BAnior?=
+ <19914760+geraldoantonio@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 00:47:51 -0300
+Subject: [PATCH] unix: quit button on the second joystick (QUIT_2)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The QUIT joystick button is only read on the first joystick. With two
+players, each with a Home button, the second one could not leave the
+game. Read an optional QUIT_2 from [Joystick] and leave through
+S9xExit() (which saves SRAM) when that button is pressed on the second
+joystick. Without QUIT_2 nothing changes.
+
+Upstream: not sent, the project is unmaintained.
+
+Signed-off-by: Geraldo Júnior <19914760+geraldoantonio@users.noreply.github.com>
+---
+ unix/unix.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/unix/unix.cpp b/unix/unix.cpp
+index 4795a1f..a694b07 100644
+--- a/unix/unix.cpp
++++ b/unix/unix.cpp
+@@ -468,6 +468,8 @@ void S9xExit ()
+ #define NUMKEYS 256
+ static Uint16 sfc_key[NUMKEYS];
+ static Uint16 sfc_joy[NUMKEYS];
++/* Quit button of the second joystick (QUIT_2), -1 when not set */
++static int joy_quit_2 = -1;
+ 
+ void S9xInitInputDevices ()
+ {
+@@ -533,6 +535,7 @@ void S9xInitInputDevices ()
+     sfc_joy[SELECT_2] = get_integer_conf("Joystick", "SELECT_2", RPI_JOY_SELECT);
+ 
+     sfc_joy[QUIT] = get_integer_conf("Joystick", "QUIT", RPI_JOY_QUIT);
++    joy_quit_2 = get_integer_conf("Joystick", "QUIT_2", -1);
+     sfc_joy[ACCEL] = get_integer_conf("Joystick", "ACCEL", RPI_JOY_ACCEL);
+ 
+     sfc_joy[QLOAD] = get_integer_conf("Joystick", "QLOAD", RPI_JOY_QLOAD);
+@@ -1235,6 +1238,7 @@ uint32 S9xReadJoypad (int which1)
+ 	}
+ 
+ 	if (keyssnes[sfc_key[QUIT]] == SDL_PRESSED || joy_buttons[0][sfc_joy[QUIT]]) S9xExit();
++	if (joy_quit_2 >= 0 && joy_quit_2 < 32 && joy_buttons[1][joy_quit_2]) S9xExit();
+ 
+ 	if (which1==0 && (val & SNES_SELECT_MASK) && (val & SNES_START_MASK)) S9xExit();
+ 
