@@ -91,7 +91,7 @@ test: snespi-launcher-preview
 	$(PYTHON) -I tests/check-headers.py ./snespi-launcher-preview build/test-roms
 	$(CC) -O2 -std=gnu11 -w -o build/music-decode-test tests/music-decode-test.c src/music.c src/music_none.c -lm
 	./build/music-decode-test music/menu.wav 70
-	$(MAKE) test-upload test-net
+	$(MAKE) test-upload test-net test-pad
 
 # Servidor de envio com ASan/UBSan: envios normais e entradas malformadas
 test-upload: upload/pagina.h
@@ -106,6 +106,13 @@ test-net: snespi-upload
 	$(CC) -g -O1 -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -o build/net-test tests/net-test.c src/net.c
 	./build/net-test tests/fake-rede.sh ./snespi-upload
 
+# Controles, sem tela: direcional digital a partir de eixos e do hat
+test-pad:
+	mkdir -p build
+	$(CC) -g -O1 -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+		-o build/pad-test tests/pad-test.c
+	./build/pad-test
+
 install: snespi-launcher snespi-upload
 	install -D -m 0755 snespi-launcher $(DESTDIR)$(PREFIX)/bin/snespi-launcher
 	install -D -m 0755 snespi-upload $(DESTDIR)$(PREFIX)/bin/snespi-upload
@@ -117,4 +124,4 @@ install: snespi-launcher snespi-upload
 clean:
 	rm -rf snespi-launcher snespi-launcher-preview snespi-launcher-desktop snespi-upload upload/pagina.h build
 
-.PHONY: all preview desktop run shots test test-upload test-net install clean
+.PHONY: all preview desktop run shots test test-upload test-net test-pad install clean

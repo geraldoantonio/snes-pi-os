@@ -8,6 +8,7 @@
  * SNES: botão da direita (A) confirma. O PiSNES tem mapeamento próprio.
  */
 #include "platform.h"
+#include "input_axis.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -29,7 +30,7 @@ typedef struct {
 	int is_pad;
 	char path[32];
 	struct { int min, max; } abs[ABS_HAT0Y + 1];
-	int dir[2][2];	/* [eixo X/Y][-1 / +1] pressionado */
+	int dir[2][2][2];	/* [analógico / hat][eixo X/Y][-1 / +1] pressionado */
 } dev_t_;
 
 static dev_t_ devs[MAX_DEV];
@@ -180,24 +181,27 @@ int input_pad_count(void)
 	return n;
 }
 
-/* Converte um eixo em direcional digital, com zona morta de 1/4 */
+/*
+ * Converte um eixo em direcional digital (input_axis.h). O analógico e o hat
+ * (direcional dos controles de Xbox) guardam estados separados: uma direção
+ * vale enquanto um dos dois a aponta, e o analógico parado no centro não
+ * solta a direção que o hat segura.
+ */
 static void axis(dev_t_ *dv, int code, int value)
 {
+	int hat = code == ABS_HAT0X || code == ABS_HAT0Y;
 	int which = (code == ABS_X || code == ABS_HAT0X) ? 0 : 1;
 	int min = dv->abs[code].min, max = dv->abs[code].max;
 	if (max <= min)
 		return;
-	int range = max - min;
-	int pos = value - min;
-	int neg = pos < range / 4, plus = pos > range - range / 4;
-	int btn_neg = which ? IN_UP : IN_LEFT, btn_pos = which ? IN_DOWN : IN_RIGHT;
-	if (neg != dv->dir[which][0]) {
-		dv->dir[which][0] = neg;
-		push(btn_neg, neg);
-	}
-	if (plus != dv->dir[which][1]) {
-		dv->dir[which][1] = plus;
-		push(btn_pos, plus);
+	int d = axis_dir(min, max, value);
+	int btn[2] = { which ? IN_UP : IN_LEFT, which ? IN_DOWN : IN_RIGHT };
+	for (int s = 0; s < 2; s++) {	/* s = 0: -1, s = 1: +1 */
+		int before = dv->dir[0][which][s] || dv->dir[1][which][s];
+		dv->dir[hat][which][s] = s ? d > 0 : d < 0;
+		int after = dv->dir[0][which][s] || dv->dir[1][which][s];
+		if (after != before)
+			push(btn[s], after);
 	}
 }
 
