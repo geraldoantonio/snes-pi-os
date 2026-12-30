@@ -5,7 +5,8 @@
  * XInput): botão de baixo (A do Xbox) confirma, o da direita (B) volta e o
  * da esquerda (X) favorita, para os rótulos da tela baterem com o Xbox.
  * Controles genéricos estilo SNES (só BTN_TRIGGER..) seguem o layout do
- * SNES: botão da direita (A) confirma. O PiSNES tem mapeamento próprio.
+ * SNES: botão da direita (A) confirma. No jogo, o snes9x.cfg é gerado pela
+ * numeração de cada controle (padcfg.c).
  */
 #include "platform.h"
 #include "input_axis.h"
@@ -72,11 +73,17 @@ static int map_key(int code)
 	case KEY_PAGEDOWN: case KEY_Z: return IN_R;
 	case KEY_SPACE: return IN_START;
 	case KEY_TAB: return IN_SELECT;
-	/* controles pela convenção do kernel */
+	/*
+	 * Controles pela convenção do kernel. X e Y pelos nomes que o xpad dá
+	 * (Xbox): o botão X chega como BTN_X, que no kernel é o mesmo código
+	 * de BTN_NORTH, e o Y como BTN_Y (BTN_WEST). Nos drivers de
+	 * PlayStation, o quadrado é BTN_WEST e o triângulo BTN_NORTH: lá o
+	 * triângulo favorita (verificar).
+	 */
 	case BTN_SOUTH: return IN_A;
 	case BTN_EAST: return IN_B;
-	case BTN_WEST: return IN_X;
-	case BTN_NORTH: return IN_Y;
+	case BTN_X: return IN_X;
+	case BTN_Y: return IN_Y;
 	case BTN_TL: return IN_L;
 	case BTN_TR: return IN_R;
 	case BTN_START: return IN_START;
