@@ -49,8 +49,8 @@ _Static_assert(PADCFG_KEYS == KEY_MAX + 1, "PADCFG_KEYS tem de ser KEY_MAX + 1")
  * BTN_Y ao Y; os drivers de PlayStation dão BTN_Y (BTN_WEST) ao
  * quadrado, e lá X e Y do SNES ficam trocados (verificar).
  *
- * Genérico estilo SNES (Knup KP-3124, firmware do controle arcade): X = 0,
- * A = 1, B = 2, Y = 3, L = 4, R = 5, Select = 8, Start = 9.
+ * Genérico estilo SNES (Knup KP-3124): X = 0, A = 1, B = 2, Y = 3, L = 4,
+ * R = 5, Select = 8, Start = 9.
  */
 static const int XBOX[PADCFG_N] = {
 	BTN_B, BTN_A, BTN_Y, BTN_X, BTN_TL, BTN_TR, BTN_SELECT, BTN_START

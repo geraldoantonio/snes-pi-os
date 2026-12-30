@@ -20,7 +20,6 @@ Não é uma distro genérica: só o necessário para ligar, escolher o jogo e jo
 | Imagem do cartão (Buildroot) | Compila no CI e gera a `sdcard.img` com 3 partições; **liga no hardware** com tela de abertura |
 | PiSNES (emulador) | **Roda no hardware** (Pi 1 Model B, 900 MHz): Mortal Kombat II, Aladdin, Donkey Kong Country |
 | Launcher (`launcher/`) | **Roda no hardware** (HDMI 1080p, teclado e controles USB estilo SNES), com música, capas e abertura dos jogos |
-| Controle arcade (`firmware/arcade/`) | Firmware para Raspberry Pi Pico, versão 1.0.0: **funciona no hardware** com dois jogadores (testado com fio; falta o painel montado) |
 | Teste de boot no QEMU | No CI, a cada build: kernel, init, montagens e launcher no framebuffer |
 | Modo rede (enviar jogos pela página web, por cabo ou Wi-Fi USB) | Implementado (Start › Receber jogos); **não testado no hardware** |
 
@@ -32,7 +31,7 @@ Detalhes e próximos passos em [docs/pendencias.md](docs/pendencias.md).
 - Capas dos jogos (`/roms/capas/<nome>.jpg|png`), favoritos e os 5 últimos jogados
 - Aviso antes de abrir jogos com chips que o emulador não suporta (Super FX, SA-1, SDD-1, C4, SPC7110, S-RTC)
 - Controle USB estilo Super Nintendo (testado com dois Knup KP-3124, no menu e no jogo) ou teclado; dois jogadores com dois controles
-- Opcional: painel arcade com um Raspberry Pi Pico, que vira dois controles USB ([docs/controle-arcade.md](docs/controle-arcade.md); testado no Pi com os dois jogadores)
+- Opcional: painel arcade com um Raspberry Pi Pico por jogador e o GP2040-CE em modo XInput, que funciona como controle de Xbox ([docs/controle-arcade.md](docs/controle-arcade.md); testado no Pi com dois jogadores)
 - Raiz somente leitura; só a partição de jogos e saves é gravada
 - Menu do sistema (Start) para desligar ou reiniciar com segurança; botão de desligar e LED de status opcionais no GPIO
 - Dois jogos de teste gratuitos na imagem, para validar logo após gravar o cartão
